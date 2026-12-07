@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Finance AI Agent: System Design</title>
+</head>
+<body style="margin: 0; padding: 24px; background: #f6f7fb;">
+<div class="pfa-diagram">
+<style>
+  .pfa-diagram {
+    max-width: 980px;
+    margin: 8px 0;
+    padding: 22px 24px 20px;
+    background: #ffffff;
+    color: #1f2430;
+    border: 1px solid #dfe3ee;
+    border-radius: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  .pfa-diagram * { box-sizing: border-box; }
+  .pfa-diagram .pfa-heading { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #1f2430; }
+  .pfa-diagram .pfa-lead { margin: 0 0 14px; font-size: 14px; color: #5b6475; }
+  .pfa-diagram svg { width: 100%; height: auto; display: block; }
+  .pfa-diagram svg text { fill: #1f2430; font-family: inherit; }
+  .pfa-diagram .pfa-title { font-size: 16px; font-weight: 700; text-anchor: middle; }
+  .pfa-diagram .pfa-sub { font-size: 12px; fill: #5b6475; text-anchor: middle; }
+  .pfa-diagram .pfa-item { font-size: 12.5px; text-anchor: middle; }
+  .pfa-diagram .pfa-harness-label { font-size: 14px; font-weight: 700; fill: #5a68b8; }
+  .pfa-diagram .pfa-harness-sub { font-size: 12px; fill: #5b6475; }
+  .pfa-diagram .pfa-flow { font-size: 12px; fill: #5b6475; }
+
+  .pfa-diagram .pfa-harness { fill: #eef1fb; stroke: #8b97d6; stroke-width: 2; stroke-dasharray: 7 5; }
+  .pfa-diagram .pfa-box { stroke-width: 2; animation-duration: 9s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+  .pfa-diagram .pfa-user { fill: #fde9c8; stroke: #e0a23a; animation-name: pfa-pulse-user; }
+  .pfa-diagram .pfa-ui { fill: #d9efff; stroke: #3d95d6; animation-name: pfa-pulse-ui; }
+  .pfa-diagram .pfa-llm { fill: #e9defd; stroke: #8558d8; animation-name: pfa-pulse-llm; }
+  .pfa-diagram .pfa-tools { fill: #d8f3e2; stroke: #35a368; animation-name: pfa-pulse-tools; }
+  .pfa-diagram .pfa-db { fill: #ffe0e0; stroke: #d65a5a; animation-name: pfa-pulse-db; }
+  .pfa-diagram .pfa-memory { fill: #e8ebf0; stroke: #7a8496; }
+
+  .pfa-diagram .pfa-arrow {
+    stroke: #6b7385; stroke-width: 1.8; fill: none;
+    stroke-dasharray: 6 5;
+    marker-end: url(#pfa-head);
+    animation: pfa-dash 0.9s linear infinite;
+  }
+  .pfa-diagram .pfa-head { fill: #6b7385; }
+  .pfa-diagram .pfa-dot {
+    fill: #f59e0b; stroke: #ffffff; stroke-width: 2;
+    offset-path: path("M160 156 H571 V386 H830 V414 H599 V184 H160");
+    offset-rotate: 0deg;
+    animation: pfa-travel 9s linear infinite;
+  }
+
+  .pfa-diagram .pfa-steps {
+    list-style: none; counter-reset: pfa-step;
+    margin: 14px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px;
+  }
+  .pfa-diagram .pfa-steps li {
+    counter-increment: pfa-step;
+    margin: 0; padding: 8px 12px;
+    font-size: 13.5px; color: #1f2430;
+    background: #f4f5f9; border: 1px solid #e3e6ef; border-radius: 8px;
+    animation-duration: 9s; animation-timing-function: linear; animation-iteration-count: infinite;
+  }
+  .pfa-diagram .pfa-steps li::before {
+    content: counter(pfa-step);
+    display: inline-block; width: 20px; height: 20px; margin-right: 8px;
+    border-radius: 50%; background: #5a68b8; color: #ffffff;
+    font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+  }
+  .pfa-diagram .pfa-steps li:nth-child(1) { animation-name: pfa-step-1; }
+  .pfa-diagram .pfa-steps li:nth-child(2) { animation-name: pfa-step-2; }
+  .pfa-diagram .pfa-steps li:nth-child(3) { animation-name: pfa-step-3; }
+  .pfa-diagram .pfa-steps li:nth-child(4) { animation-name: pfa-step-4; }
+  .pfa-diagram .pfa-steps li:nth-child(5) { animation-name: pfa-step-5; }
+  .pfa-diagram .pfa-steps li:nth-child(6) { animation-name: pfa-step-6; }
+
+  @keyframes pfa-dash { to { stroke-dashoffset: -11; } }
+  @keyframes pfa-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+  @keyframes pfa-pulse-user {
+    0%, 100% { stroke-width: 5; filter: drop-shadow(0 0 7px #e0a23a); }
+    6%, 94% { stroke-width: 2; filter: none; }
+  }
+  @keyframes pfa-pulse-ui {
+    0%, 3%, 14%, 86%, 97%, 100% { stroke-width: 2; filter: none; }
+    8%, 92% { stroke-width: 5; filter: drop-shadow(0 0 7px #3d95d6); }
+  }
+  @keyframes pfa-pulse-llm {
+    0%, 18%, 31%, 69%, 82%, 100% { stroke-width: 2; filter: none; }
+    24%, 76% { stroke-width: 5; filter: drop-shadow(0 0 7px #8558d8); }
+  }
+  @keyframes pfa-pulse-tools {
+    0%, 29%, 42%, 57%, 69%, 100% { stroke-width: 2; filter: none; }
+    35%, 63% { stroke-width: 5; filter: drop-shadow(0 0 7px #35a368); }
+  }
+  @keyframes pfa-pulse-db {
+    0%, 44%, 57%, 100% { stroke-width: 2; filter: none; }
+    50% { stroke-width: 5; filter: drop-shadow(0 0 7px #d65a5a); }
+  }
+
+  @keyframes pfa-step-1 {
+    0%, 7% { background: #fff3d6; border-color: #f59e0b; }
+    8%, 100% { background: #f4f5f9; border-color: #e3e6ef; }
+  }
+  @keyframes pfa-step-2 {
+    0%, 7%, 23%, 100% { background: #f4f5f9; border-color: #e3e6ef; }
+    8%, 22% { background: #fff3d6; border-color: #f59e0b; }
+  }
+  @keyframes pfa-step-3 {
+    0%, 22%, 36%, 100% { background: #f4f5f9; border-color: #e3e6ef; }
+    23%, 35% { background: #fff3d6; border-color: #f59e0b; }
+  }
+  @keyframes pfa-step-4 {
+    0%, 35%, 64%, 100% { background: #f4f5f9; border-color: #e3e6ef; }
+    36%, 63% { background: #fff3d6; border-color: #f59e0b; }
+  }
+  @keyframes pfa-step-5 {
+    0%, 63%, 93%, 100% { background: #f4f5f9; border-color: #e3e6ef; }
+    64%, 92% { background: #fff3d6; border-color: #f59e0b; }
+  }
+  @keyframes pfa-step-6 {
+    0%, 92% { background: #f4f5f9; border-color: #e3e6ef; }
+    93%, 100% { background: #fff3d6; border-color: #f59e0b; }
+  }
+</style>
+
+<p class="pfa-heading">Personal Finance AI Agent: System Design</p>
+<p class="pfa-lead">Follow the orange dot to see how a question becomes an answer drawn from your transactions.</p>
+
+<svg viewBox="0 0 960 540" role="img" aria-label="System design of the Personal Finance AI Agent: you talk to a Gradio chat UI, which passes messages to an agent harness containing a Groq LLM, tools, a SQLite database and the chat history.">
+  <defs>
+    <marker id="pfa-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="pfa-head" d="M0 0 L10 5 L0 10 Z"/>
+    </marker>
+  </defs>
+
+  <rect class="pfa-harness" x="450" y="40" width="480" height="470" rx="16"/>
+  <text class="pfa-harness-label" x="470" y="68">Agent harness (LangChain)</text>
+  <text class="pfa-harness-sub" x="470" y="86">Runs the loop: ask the LLM, run its tool calls, feed results back</text>
+
+  <path class="pfa-arrow" d="M160 156 H230"/>
+  <path class="pfa-arrow" d="M230 184 H160"/>
+  <text class="pfa-flow" x="195" y="146" text-anchor="middle">question</text>
+  <text class="pfa-flow" x="195" y="202" text-anchor="middle">answer</text>
+
+  <path class="pfa-arrow" d="M390 156 H490"/>
+  <path class="pfa-arrow" d="M490 184 H390"/>
+  <text class="pfa-flow" x="420" y="146" text-anchor="middle">message</text>
+  <text class="pfa-flow" x="420" y="202" text-anchor="middle">reply</text>
+
+  <path class="pfa-arrow" d="M680 156 H760"/>
+  <path class="pfa-arrow" d="M760 184 H680"/>
+  <text class="pfa-flow" x="720" y="146" text-anchor="middle">save</text>
+  <text class="pfa-flow" x="720" y="202" text-anchor="middle">recall</text>
+
+  <path class="pfa-arrow" d="M571 220 V330"/>
+  <path class="pfa-arrow" d="M599 330 V220"/>
+  <text class="pfa-flow" x="561" y="279" text-anchor="end">tool call</text>
+  <text class="pfa-flow" x="609" y="279" text-anchor="start">result</text>
+
+  <path class="pfa-arrow" d="M680 386 H760"/>
+  <path class="pfa-arrow" d="M760 414 H680"/>
+  <text class="pfa-flow" x="720" y="376" text-anchor="middle">SQL query</text>
+  <text class="pfa-flow" x="720" y="432" text-anchor="middle">rows</text>
+
+  <circle class="pfa-dot" r="7"/>
+
+  <rect class="pfa-box pfa-user" x="30" y="120" width="130" height="100" rx="12"/>
+  <text class="pfa-title" x="95" y="165">You</text>
+  <text class="pfa-sub" x="95" y="185">Asks questions</text>
+
+  <rect class="pfa-box pfa-ui" x="230" y="120" width="160" height="100" rx="12"/>
+  <text class="pfa-title" x="310" y="160">Chat UI</text>
+  <text class="pfa-sub" x="310" y="180">Gradio</text>
+  <text class="pfa-sub" x="310" y="197">Browser chat window</text>
+
+  <rect class="pfa-box pfa-llm" x="490" y="120" width="190" height="100" rx="12"/>
+  <text class="pfa-title" x="585" y="160">LLM</text>
+  <text class="pfa-sub" x="585" y="180">Groq</text>
+  <text class="pfa-sub" x="585" y="197">Reasons and picks tools</text>
+
+  <rect class="pfa-box pfa-memory" x="760" y="120" width="140" height="100" rx="12"/>
+  <text class="pfa-title" x="830" y="165">Chat history</text>
+  <text class="pfa-sub" x="830" y="185">Earlier messages</text>
+
+  <rect class="pfa-box pfa-tools" x="490" y="330" width="190" height="140" rx="12"/>
+  <text class="pfa-title" x="585" y="362">Tools</text>
+  <text class="pfa-sub" x="585" y="380">Python functions</text>
+  <text class="pfa-item" x="585" y="408">Look up the table layout</text>
+  <text class="pfa-item" x="585" y="428">Fetch transactions</text>
+  <text class="pfa-item" x="585" y="448">Analyze spending</text>
+
+  <path class="pfa-box pfa-db" d="M760 350 a70 16 0 0 1 140 0 v90 a70 16 0 0 1 -140 0 Z"/>
+  <path class="pfa-box pfa-db" style="fill: none; animation: none;" d="M760 350 a70 16 0 0 0 140 0"/>
+  <text class="pfa-title" x="830" y="400">Database</text>
+  <text class="pfa-sub" x="830" y="420">SQLite: transactions</text>
+</svg>
+
+<ol class="pfa-steps">
+  <li>You ask a question in the chat.</li>
+  <li>The chat UI passes it to the agent.</li>
+  <li>The LLM picks a tool to use.</li>
+  <li>The tool queries the database and gets rows back.</li>
+  <li>The LLM reads the result and writes an answer.</li>
+  <li>The answer appears in the chat.</li>
+</ol>
+</div>
+</body>
+</html>
